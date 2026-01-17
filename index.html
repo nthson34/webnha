@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nhà thuê – Quản lý</title>
+
+  <!-- Firebase CDN (compat để code đơn giản) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      background: #f5f5f5;
+    }
+    header {
+      background: #000;
+      color: #fff;
+      padding: 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 720px;
+      margin: auto;
+      padding: 12px;
+    }
+    textarea, input[type="search"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+    input[type="file"] {
+      margin-bottom: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #000;
+      color: #fff;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    hr {
+      margin: 16px 0;
+    }
+    .card {
+      background: #fff;
+      margin-bottom: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,.1);
+      cursor: pointer;
+    }
+    .card img {
+      width: 100%;
+      display: block;
+    }
+    .card-content {
+      padding: 10px;
+      white-space: pre-wrap;
+      font-size: 14px;
+    }
+    .hidden {
+      display: none;
+    }
+    .back {
+      color: #007aff;
+      margin-bottom: 10px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .detail img {
+      width: 100%;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>NHÀ THUÊ – QUẢN LÝ</header>
+
+<div class="container">
+
+  <!-- FORM NHẬP -->
+  <textarea id="content" rows="10" placeholder="Dán toàn bộ nội dung nhà vào đây (1 ô duy nhất)"></textarea>
+  <input type="file" id="images" accept="image/*" multiple>
+  <button onclick="addPost()">ĐĂNG NHÀ</button>
+
+  <hr>
+
+  <!-- TÌM KIẾM -->
+  <input type="search" id="search" placeholder="🔍 Tìm nhanh..." oninput="renderList()">
+
+  <!-- DANH SÁCH -->
+  <div id="list"></div>
+
+  <!-- CHI TIẾT -->
+  <div id="detail" class="hidden">
+    <div class="back" onclick="back()">← Quay lại</div>
+    <div id="detailContent"></div>
+  </div>
+
+</div>
+
+<script>
+/* ================= FIREBASE CONFIG (CỦA BẠN) ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDFvcRSPVJWkv_lHUuh0gdBGBzhfmNwLdw",
+  authDomain: "data-nha-th.firebaseapp.com",
+  projectId: "data-nha-th",
+  storageBucket: "data-nha-th.firebasestorage.app",
+  messagingSenderId: "667300584765",
+  appId: "1:667300584765:web:1cda8a567fbb90fbab7954",
+  measurementId: "G-CNH9RZDLXR"
+};
+
+/* ================= INIT ================= */
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const storage = firebase.storage();
+
+/* ================= BIẾN ================= */
+let posts = [];
+const contentEl = document.getElementById("content");
+const imagesEl = document.getElementById("images");
+const listEl = document.getElementById("list");
+const detailEl = document.getElementById("detail");
+const detailContentEl = document.getElementById("detailContent");
+const searchEl = document.getElementById("search");
+
+/* ================= THÊM BÀI ================= */
+async function addPost() {
+  const content = contentEl.value.trim();
+  const files = imagesEl.files;
+
+  if (!content || files.length === 0) {
+    alert("Vui lòng nhập nội dung và chọn hình ảnh");
+    return;
+  }
+
+  const imageUrls = [];
+
+  for (const file of Array.from(files).slice(0, 5)) {
+    const ref = storage.ref("images/" + Date.now() + "_" + file.name);
+    await ref.put(file);
+    const url = await ref.getDownloadURL();
+    imageUrls.push(url);
+  }
+
+  await db.collection("posts").add({
+    content: content,
+    images: imageUrls,
+    created: Date.now()
+  });
+
+  contentEl.value = "";
+  imagesEl.value = "";
+}
+
+/* ================= LOAD REALTIME ================= */
+db.collection("posts")
+  .orderBy("created", "desc")
+  .onSnapshot(snapshot => {
+    posts = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    renderList();
+  });
+
+/* ================= RENDER LIST ================= */
+function renderList() {
+  const keyword = searchEl.value.toLowerCase();
+  listEl.innerHTML = "";
+
+  posts
+    .filter(p => p.content.toLowerCase().includes(keyword))
+    .forEach(p => {
+      const div = document.createElement("div");
+      div.className = "card";
+      div.onclick = () => openDetail(p);
+
+      div.innerHTML = `
+        <img src="${p.images[0]}">
+        <div class="card-content">
+          ${p.content.split("\n")[0]}
+        </div>
+      `;
+      listEl.appendChild(div);
+    });
+}
+
+/* ================= CHI TIẾT ================= */
+function openDetail(p) {
+  listEl.classList.add("hidden");
+  detailEl.classList.remove("hidden");
+
+  let html = "";
+
+  p.images.forEach(img => {
+    html += `<img src="${img}">`;
+  });
+
+  // Ẩn hashtag khi hiển thị
+  const cleanContent = p.content
+    .split("\n")
+    .filter(line => !line.trim().startsWith("#"))
+    .join("\n");
+
+  html += `<div class="card-content">${cleanContent}</div>`;
+  detailContentEl.innerHTML = html;
+}
+
+/* ================= QUAY LẠI ================= */
+function back() {
+  detailEl.classList.add("hidden");
+  listEl.classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
