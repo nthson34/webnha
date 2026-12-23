@@ -43,12 +43,13 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 .sp{margin:12px 0}.sp div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--ln)}.sp b{text-align:right;overflow-wrap:anywhere}.sp span{color:var(--mu);flex:none}
 .mo{white-space:pre-line;line-height:1.7}
 .pg{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:20px}.pg button{width:auto}
+.tok{font-size:.85rem;min-height:38px;padding:6px 10px;margin-bottom:8px}
 [hidden]{display:none!important}
 </style></head><body>
 <header><div class="w">
 <div class="hd">
   <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v4l6-4v16h-2v-4h-2v4zm14 0V10h4v11z"/></svg>MẶT BẰNG CẦN THƠ</div>
-  <button type="button" id="admBtn" class="adm on">🔓 Quản trị</button>
+  <button type="button" id="admBtn" class="adm">🔒 Quản trị</button>
 </div>
 <h1>Tìm mặt bằng <em>đắc địa</em><br>cho việc kinh doanh của bạn</h1>
 <div>Cửa hàng, quán ăn, văn phòng, kho bãi tại Cần Thơ</div></div></header>
@@ -58,7 +59,7 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 <select id="kv" aria-label="Khu vực"><option value="">Tất cả khu vực</option></select>
 <select id="gia" aria-label="Giá"><option value="">Mọi mức giá</option><option value="0-10">Dưới 10 triệu</option><option value="10-20">10 – 20 triệu</option><option value="20-50">20 – 50 triệu</option><option value="50-1e9">Từ 50 triệu</option></select>
 </div>
-<button id="add" class="p">+ Đăng tin mới</button>
+<button id="add" class="p" hidden>+ Đăng tin mới</button>
 <div class="bar" id="bar"><div class="chips" id="chips"></div><select id="sx" aria-label="Sắp xếp"><option value="">Tin mới nhất</option><option value="gia">Giá thấp đến cao</option><option value="dt">Diện tích lớn nhất</option></select></div>
 <p id="msg" class="mu" role="status">Đang tải tin…</p>
 <div id="list" class="g"></div>
@@ -77,17 +78,18 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 <label>Số điện thoại / Zalo<input name="sdt" type="tel" required></label>
 <label>Tình trạng<select name="tt"><option>Còn trống</option><option>Đã cho thuê</option></select></label>
 <label>Ảnh mặt bằng (chọn được nhiều ảnh, ảnh đầu là ảnh bìa)<input id="anh" type="file" accept="image/*" multiple></label><div id="th" class="th"></div>
+<button type="button" id="setTok" class="tok">🔑 Đổi / nhập GitHub token</button>
 <p id="err" role="alert"></p>
 <div class="r"><button type="button" id="huy">Hủy</button><button class="p" id="luu">Lưu tin</button></div>
 </form></dialog>
 <script>
-const $=i=>document.getElementById(i),fm=$('fm');
-let rows=[],db,assets=true,editing=null,pics=[],page=1;
+const $=i=>document.getElementById(i),fm=$('fm'),ADMIN_PASS='2110';
+let rows=[],db,assets=false,editing=null,pics=[],page=1;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function setAdminUI(on){
  assets=on;
  $('add').hidden=!on;
- $('admBtn').textContent=on?'🔓 Quản trị':'🔒 Quản trị';
+ $('admBtn').textContent=on?'🔓 Thoát quản trị':'🔒 Quản trị';
  $('admBtn').classList.toggle('on',on);
  render();
 }
@@ -157,12 +159,20 @@ $('add').onclick=()=>open_(null);$('huy').onclick=()=>$('dlg').close();
 ['q','kv','gia','sx'].forEach(i=>$(i).oninput=()=>{page=1;render()});
 const REPO=location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]&&!location.pathname.split('/')[1].includes('.')?location.pathname.split('/')[1]:location.hostname);
 const store={get:()=>{try{return localStorage.getItem('gh')}catch{return null}},set:v=>{try{v?localStorage.setItem('gh',v):localStorage.removeItem('gh')}catch{}}};
-let token;
+const sess={get:()=>{try{return sessionStorage.getItem('adm_ok')==='1'}catch{return false}},set:v=>{try{v?sessionStorage.setItem('adm_ok','1'):sessionStorage.removeItem('adm_ok')}catch{}}};
+let token=(store.get()||'').trim()||null;
+function askToken(){
+ const t=(prompt('Dán GitHub token (Contents: Read & Write):')||'').trim();
+ if(!t)return null;
+ token=t;store.set(t);$('err').textContent='';
+ return t;
+}
+$('setTok').onclick=()=>askToken();
 async function gh(path,opt={},raw){
  const cleanToken=(token||'').trim();
  const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+cleanToken,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
  if(r.status===404&&!opt.method)return null;
- if(r.status===401){store.set('');token=null;throw new Error('GitHub báo lỗi 401 (token sai/hết hạn). Đã xóa token cũ — bấm Lưu tin lại để nhập token mới.')}
+ if(r.status===401){store.set('');token=null;throw new Error('GitHub báo lỗi 401 (token sai/hết hạn). Bấm "Đổi / nhập GitHub token" rồi bấm Lưu tin lại.')}
  if(!r.ok)throw new Error('GitHub báo lỗi '+r.status);
  return r.json();
 }
@@ -176,11 +186,7 @@ const norm=t=>String(t||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}
 fm.onsubmit=async e=>{
  e.preventDefault();$('luu').disabled=true;$('err').textContent='Đang kiểm tra tin trùng…';
  try{
-  if(!token){
-   token=(store.get()||prompt('Dán mã truy cập GitHub (token) để lưu tin:')||'').trim();
-   if(!token)throw new Error('Chưa có mã truy cập GitHub nên chưa lưu được.');
-   store.set(token);
-  }
+  if(!token&&!askToken())throw new Error('Chưa có GitHub token nên chưa lưu được.');
   const d=Object.fromEntries(new FormData(fm));
   d.gia=+d.gia;d.dt=+d.dt;d.at=editing?.at||Date.now();d.id=editing?.id||'t'+Date.now();
   const others=(await read()).list.filter(r=>r.id!==d.id);
@@ -202,12 +208,18 @@ fm.onsubmit=async e=>{
  }catch(x){$('err').textContent=x.message}
  $('luu').disabled=false;
 };
-$('admBtn').onclick=()=>setAdminUI(!assets);
+$('admBtn').onclick=()=>{
+ if(assets){sess.set(false);setAdminUI(false);return}
+ const p=prompt('Nhập mật khẩu quản trị:');
+ if(p===null)return;
+ if(p.trim()!==ADMIN_PASS){alert('Sai mật khẩu quản trị.');return}
+ sess.set(true);setAdminUI(true);
+};
 async function init(){
  try{
-  token=(store.get()||'').trim()||null;
   const r=await fetch('data.json?'+Date.now());rows=r.ok?await r.json():[];
-  render();
+  if(sess.get())setAdminUI(true);
+  else render();
  }catch{$('msg').textContent='Chưa tải được tin. Vui lòng tải lại trang.'}
 }
 init();
