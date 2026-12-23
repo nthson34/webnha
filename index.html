@@ -1,230 +1,197 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nhà thuê – Quản lý</title>
-
-  <!-- Firebase CDN (compat để code đơn giản) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      margin: 0;
-      background: #f5f5f5;
-    }
-    header {
-      background: #000;
-      color: #fff;
-      padding: 12px;
-      text-align: center;
-      font-weight: 600;
-    }
-    .container {
-      max-width: 720px;
-      margin: auto;
-      padding: 12px;
-    }
-    textarea, input[type="search"] {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px;
-      font-size: 15px;
-      margin-bottom: 10px;
-    }
-    input[type="file"] {
-      margin-bottom: 10px;
-    }
-    button {
-      width: 100%;
-      padding: 12px;
-      background: #000;
-      color: #fff;
-      border: none;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    hr {
-      margin: 16px 0;
-    }
-    .card {
-      background: #fff;
-      margin-bottom: 12px;
-      border-radius: 6px;
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0,0,0,.1);
-      cursor: pointer;
-    }
-    .card img {
-      width: 100%;
-      display: block;
-    }
-    .card-content {
-      padding: 10px;
-      white-space: pre-wrap;
-      font-size: 14px;
-    }
-    .hidden {
-      display: none;
-    }
-    .back {
-      color: #007aff;
-      margin-bottom: 10px;
-      cursor: pointer;
-      font-size: 15px;
-    }
-    .detail img {
-      width: 100%;
-      margin-bottom: 6px;
-    }
-  </style>
-</head>
-
-<body>
-
-<header>NHÀ THUÊ – QUẢN LÝ</header>
-
-<div class="container">
-
-  <!-- FORM NHẬP -->
-  <textarea id="content" rows="10" placeholder="Dán toàn bộ nội dung nhà vào đây (1 ô duy nhất)"></textarea>
-  <input type="file" id="images" accept="image/*" multiple>
-  <button onclick="addPost()">ĐĂNG NHÀ</button>
-
-  <hr>
-
-  <!-- TÌM KIẾM -->
-  <input type="search" id="search" placeholder="🔍 Tìm nhanh..." oninput="renderList()">
-
-  <!-- DANH SÁCH -->
-  <div id="list"></div>
-
-  <!-- CHI TIẾT -->
-  <div id="detail" class="hidden">
-    <div class="back" onclick="back()">← Quay lại</div>
-    <div id="detailContent"></div>
-  </div>
-
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mặt Bằng Cần Thơ</title>
+<meta name="claude:search" content="Trang đăng tin cho thuê mặt bằng tại Cần Thơ. Người xem tìm, lọc theo khu vực và giá, rồi gọi hoặc nhắn Zalo. Người quản lý đăng, sửa tin kèm ảnh.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f5f9;--card:#fff;--fg:#0f1b2d;--mu:#5b6779;--ac:#0e2a47;--on:#fff;--gold:#e0a72e;--pr:#c4321f;--ln:#dde3ec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b111b;--card:#141d2b;--fg:#eef2f8;--mu:#9daabd;--ac:#e0a72e;--on:#111;--pr:#ff8066;--ln:#263349}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b111b;--card:#141d2b;--fg:#eef2f8;--mu:#9daabd;--ac:#e0a72e;--on:#111;--pr:#ff8066;--ln:#263349}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+header{background:linear-gradient(135deg,#0a1f38,#16466e);color:#fff;padding:18px 16px 70px}
+.w{max-width:1080px;margin:auto}.logo{display:flex;align-items:center;gap:10px;font-weight:800}.logo svg{width:36px;fill:#e0a72e}
+h1{font-size:clamp(1.7rem,6vw,2.7rem);line-height:1.2;margin:26px 0 6px}h1 em{color:#e0a72e;font-style:normal}
+main{max-width:1080px;margin:auto;padding:0 16px 32px}
+input,select,textarea,button,.btn{font:inherit;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--fg)}
+button,.btn{cursor:pointer;font-weight:600;text-align:center;text-decoration:none;display:block}
+.p{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:-44px 0 16px;background:var(--card);padding:14px;border-radius:16px;box-shadow:0 12px 32px #0003}
+.g{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+article{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 4px 18px #0f1b2d1a;transition:transform .2s}article:hover{transform:translateY(-4px)}
+.ph{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#16466e,#0a1f38);cursor:pointer;display:grid;place-items:center;color:#e0a72e;font-size:3rem}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag,.n{position:absolute;top:10px;left:10px;background:#e0a72e;color:#111;font-size:.8rem;font-weight:800;padding:4px 10px;border-radius:20px}.n{left:auto;right:10px;background:#000a;color:#fff}
+.off .tag{background:#667;color:#fff}.off img{filter:grayscale(1)}
+.b{padding:14px;display:grid;gap:8px}h2{margin:0;font-size:1.1rem;line-height:1.35}.price{font-size:1.45rem;font-weight:800;color:var(--pr)}.mu{color:var(--mu)}
+.chip{display:inline-block;background:var(--bg);border-radius:8px;padding:3px 10px;margin-right:6px;font-size:.9rem;font-weight:600}
+.r{display:flex;gap:8px}
+dialog{width:min(640px,94vw);max-height:90vh;border:1px solid var(--ln);border-radius:16px;background:var(--card);color:var(--fg)}dialog::backdrop{background:#000b}
+label{display:block;margin-bottom:10px;font-weight:600}
+.th{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.th div{position:relative}.th img{width:90px;height:72px;object-fit:cover;border-radius:8px;display:block}
+.th button{position:absolute;top:2px;right:2px;width:28px;min-height:28px;padding:0;border-radius:50%}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:10px 0}.gal img{flex:0 0 100%;width:100%;height:min(55vh,420px);object-fit:contain;background:#000;scroll-snap-align:center;border-radius:10px}
+h2,p,.mu,.price{overflow-wrap:anywhere}
+.g h2,.g .mu{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:10px 0;margin-bottom:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.chips button{width:auto;flex:none;min-height:40px;padding:6px 16px;border-radius:30px}
+.bar select{margin-top:4px}
+.sp{margin:12px 0}.sp div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--ln)}.sp b{text-align:right;overflow-wrap:anywhere}.sp span{color:var(--mu);flex:none}
+.mo{white-space:pre-line;line-height:1.7}
+.pg{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:20px}.pg button{width:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div class="w"><div class="logo"><svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v4l6-4v16h-2v-4h-2v4zm14 0V10h4v11z"/></svg>MẶT BẰNG CẦN THƠ</div>
+<h1>Tìm mặt bằng <em>đắc địa</em><br>cho việc kinh doanh của bạn</h1>
+<div>Cửa hàng, quán ăn, văn phòng, kho bãi tại Cần Thơ</div></div></header>
+<main>
+<div class="f">
+<input id="q" placeholder="🔍 Tên đường, loại kinh doanh…" aria-label="Tìm kiếm">
+<select id="kv" aria-label="Khu vực"><option value="">Tất cả khu vực</option></select>
+<select id="gia" aria-label="Giá"><option value="">Mọi mức giá</option><option value="0-10">Dưới 10 triệu</option><option value="10-20">10 – 20 triệu</option><option value="20-50">20 – 50 triệu</option><option value="50-1e9">Từ 50 triệu</option></select>
 </div>
-
+<button id="add" class="p" hidden>+ Đăng tin mới</button>
+<div class="bar" id="bar"><div class="chips" id="chips"></div><select id="sx" aria-label="Sắp xếp"><option value="">Tin mới nhất</option><option value="gia">Giá thấp đến cao</option><option value="dt">Diện tích lớn nhất</option></select></div>
+<p id="msg" class="mu" role="status">Đang tải tin…</p>
+<div id="list" class="g"></div>
+<div class="pg" id="pg"></div>
+</main>
+<dialog id="view"><button id="dong">✕ Đóng</button><div id="ct"></div></dialog>
+<dialog id="dlg"><form id="fm">
+<label>Tiêu đề<input name="ten" required></label>
+<label>Khu vực<input name="kv" required list="ds" placeholder="VD: Ninh Kiều"></label>
+<datalist id="ds"><option>Ninh Kiều</option><option>Cái Răng</option><option>Bình Thủy</option><option>Ô Môn</option><option>Thốt Nốt</option></datalist>
+<label>Địa chỉ<input name="dc" required></label>
+<label>Giá thuê (triệu/tháng)<input name="gia" type="number" step="any" min="0" required></label>
+<label>Diện tích (m²)<input name="dt" type="number" step="any" min="0" required></label>
+<label>Ngang mặt tiền (m)<input name="mt" type="number" step="any" min="0"></label>
+<label>Mô tả ngắn<textarea name="mo" rows="3"></textarea></label>
+<label>Số điện thoại / Zalo<input name="sdt" type="tel" required></label>
+<label>Tình trạng<select name="tt"><option>Còn trống</option><option>Đã cho thuê</option></select></label>
+<label>Ảnh mặt bằng (chọn được nhiều ảnh, ảnh đầu là ảnh bìa)<input id="anh" type="file" accept="image/*" multiple></label><div id="th" class="th"></div>
+<p id="err" role="alert"></p>
+<div class="r"><button type="button" id="huy">Hủy</button><button class="p" id="luu">Lưu tin</button></div>
+</form></dialog>
 <script>
-/* ================= FIREBASE CONFIG (CỦA BẠN) ================= */
-const firebaseConfig = {
-  apiKey: "AIzaSyDFvcRSPVJWkv_lHUuh0gdBGBzhfmNwLdw",
-  authDomain: "data-nha-th.firebaseapp.com",
-  projectId: "data-nha-th",
-  storageBucket: "data-nha-th.appspot.com",
-  messagingSenderId: "667300584765",
-  appId: "1:667300584765:web:1cda8a567fbb90fbab7954",
-  measurementId: "G-CNH9RZDLXR"
+const $=i=>document.getElementById(i),fm=$('fm');
+let rows=[],db,assets,editing=null,pics=[],page=1;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function render(){
+ const old=$('kv').value;$('kv').replaceChildren(new Option('Tất cả khu vực',''),...[...new Set(rows.map(r=>r.kv))].sort().map(k=>new Option(k,k)));$('kv').value=old;
+ const q=$('q').value.toLowerCase(),kv=$('kv').value,[a,b]=($('gia').value||'0-1e12').split('-').map(Number);
+ const show=rows.filter(r=>(!kv||r.kv===kv)&&r.gia>=a&&(r.gia<b)&&[r.ten,r.dc,r.mo,r.kv].join(' ').toLowerCase().includes(q));
+ const x=$('sx').value;
+ if(x==='gia')show.sort((m,n)=>m.gia-n.gia);if(x==='dt')show.sort((m,n)=>n.dt-m.dt);
+ show.sort((m,n)=>(m.tt==='Đã cho thuê')-(n.tt==='Đã cho thuê'));
+ const max=Math.max(1,Math.ceil(show.length/8));page=Math.min(page,max);
+ $('list').replaceChildren(...show.slice((page-1)*8,page*8).map(card));
+ const go=(t,d)=>{const e=el('button','',t);e.disabled=page+d<1||page+d>max;e.onclick=()=>{page+=d;render();$('bar').scrollIntoView()};return e};
+ $('pg').replaceChildren(...(max>1?[go('‹ Trước',-1),el('span','','Trang '+page+'/'+max),go('Sau ›',1)]:[]));
+ $('chips').replaceChildren(...['',...new Set(rows.map(r=>r.kv))].map(k=>{const e=el('button',k===kv?'p':'',k||'Tất cả');e.onclick=()=>{$('kv').value=k;page=1;render()};return e}));
+ $('msg').textContent=show.length?show.length+' mặt bằng':rows.length?'Không có mặt bằng phù hợp. Hãy chọn lại bộ lọc.':'Chưa có tin nào.';
+}
+const imgs=r=>r.imgs||(r.img?[r.img]:[]);
+const src=id=>id;
+const pic=(u,t)=>{const i=el('img');i.src=u;i.alt=t;i.loading='lazy';return i};
+function info(r){
+ const b=el('div','b'),c=el('div');
+ c.append(el('span','chip','📐 '+r.dt+' m²'));if(r.mt)c.append(el('span','chip','↔ Ngang '+r.mt+' m'));
+ b.append(el('div','price',r.gia+' triệu/tháng'),el('h2','',r.ten),el('div','mu','📍 '+r.dc+', '+r.kv),c);
+ return b;
+}
+function contact(r){
+ const p=String(r.sdt).replace(/[^\d+]/g,''),h=el('div','r');
+ const g=el('a','btn p','📞 '+r.sdt);g.href='tel:'+p;
+ const z=el('a','btn','Zalo');z.href='https://zalo.me/'+p;z.target='_blank';z.rel='noopener';
+ h.append(g,z);return h;
+}
+function card(r){
+ const c=el('article',r.tt==='Đã cho thuê'?'off':''),ph=el('div','ph','🏢'),a=imgs(r),b=info(r);
+ if(a[0])ph.append(pic(src(a[0]),r.ten));
+ ph.append(el('span','tag',r.tt));if(a.length>1)ph.append(el('span','n','📷 '+a.length));
+ const x=el('button','','Xem chi tiết');x.onclick=ph.onclick=()=>detail(r);
+ b.append(x,contact(r));
+ if(assets){const s=el('button','','✏️ Sửa tin');s.onclick=()=>open_(r);b.append(s)}
+ c.append(ph,b);return c;
+}
+function detail(r){
+ const g=el('div','gal'),a=imgs(r);g.append(...a.map(i=>pic(src(i),r.ten)));
+ const t=el('div','sp');
+ for(const [k,v] of [['Địa chỉ',r.dc],['Khu vực',r.kv],['Diện tích',r.dt+' m²'],['Mặt tiền',r.mt?r.mt+' m':''],['Tình trạng',r.tt]])
+  if(v){const d=el('div');d.append(el('span','',k),el('b','',v));t.append(d)}
+ $('ct').replaceChildren(...(a.length?[g]:[]),...(a.length>1?[el('div','mu','Vuốt ngang để xem '+a.length+' ảnh')]:[]),
+  el('h2','',r.ten),el('div','price',r.gia+' triệu/tháng'),t,...(r.mo?[el('h2','','Mô tả'),el('p','mo',r.mo)]:[]),contact(r));
+ $('view').showModal();$('view').scrollTop=0;
+}
+function thumbs(){
+ $('th').replaceChildren(...pics.map((p,i)=>{const d=el('div'),x=el('button','','✕');x.type='button';x.setAttribute('aria-label','Bỏ ảnh');x.onclick=()=>{pics.splice(i,1);thumbs()};d.append(pic(p.url||src(p.id),'Ảnh '+(i+1)),x);return d}));
+}
+$('anh').onchange=e=>{for(const f of e.target.files)pics.push({file:f,url:URL.createObjectURL(f)});e.target.value='';thumbs()};
+$('dong').onclick=()=>$('view').close();
+async function shrink(f){
+ try{const m=await createImageBitmap(f),k=Math.min(1,1600/Math.max(m.width,m.height)),c=el('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);
+ return await new Promise(ok=>c.toBlob(b=>ok(b||f),'image/jpeg',.82))}catch{return f}
+}
+function open_(r){
+ editing=r;fm.reset();$('err').textContent='';
+ if(r)for(const k of ['ten','kv','dc','gia','dt','mt','mo','sdt','tt'])fm.elements[k].value=r[k]??'';
+ pics=r?imgs(r).map(id=>({id})):[];thumbs();
+ $('dlg').showModal();
+}
+$('add').onclick=()=>open_(null);$('huy').onclick=()=>$('dlg').close();
+['q','kv','gia','sx'].forEach(i=>$(i).oninput=()=>{page=1;render()});
+const REPO=location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]&&!location.pathname.split('/')[1].includes('.')?location.pathname.split('/')[1]:location.hostname);
+const store={get:()=>{try{return localStorage.getItem('gh')}catch{return null}},set:v=>{try{v?localStorage.setItem('gh',v):localStorage.removeItem('gh')}catch{}}};
+let token;
+async function gh(path,opt={},raw){
+ const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+ if(r.status===404&&!opt.method)return null;
+ if(!r.ok)throw new Error('GitHub báo lỗi '+r.status);
+ return r.json();
+}
+const put=(path,content,sha)=>gh(path,{method:'PUT',body:JSON.stringify({message:'Cập nhật tin',content,sha})});
+const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
+async function read(){
+ const m=await gh('data.json');
+ return {sha:m?.sha,list:m?await gh('data.json',{},true):[]};
+}
+const norm=t=>String(t||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+fm.onsubmit=async e=>{
+ e.preventDefault();$('luu').disabled=true;$('err').textContent='Đang kiểm tra tin trùng…';
+ try{
+  const d=Object.fromEntries(new FormData(fm));
+  d.gia=+d.gia;d.dt=+d.dt;d.at=editing?.at||Date.now();d.id=editing?.id||'t'+Date.now();
+  const others=(await read()).list.filter(r=>r.id!==d.id);
+  const dup=others.find(r=>(norm(d.mo)&&norm(r.mo)===norm(d.mo)&&norm(r.dc)===norm(d.dc))||(norm(r.dc)===norm(d.dc)&&r.gia===d.gia&&r.dt===d.dt));
+  if(dup)throw new Error('Tin trùng với “'+dup.ten+'” nên không đăng lại.');
+  const near=others.find(r=>norm(r.dc)===norm(d.dc));
+  if(near&&!editing&&!confirm('Đã có tin cùng địa chỉ: “'+near.ten+'”. Vẫn đăng?'))throw new Error('Đã hủy đăng.');
+  for(const [i,p] of pics.entries())if(!p.id){
+   $('err').textContent='Đang tải ảnh '+(i+1)+'/'+pics.length+'…';
+   const path='anh/'+d.id+'-'+Date.now()+'-'+i+'.jpg';
+   await put(path,await b64(await shrink(p.file)));p.id=path;
+  }
+  d.imgs=pics.map(p=>p.id);
+  const cur=await read();
+  const list=[d,...cur.list.filter(r=>r.id!==d.id)].sort((a,b)=>b.at-a.at);
+  await put('data.json',await b64(new Blob([JSON.stringify(list)])),cur.sha);
+  rows=list;render();$('dlg').close();
+  alert('Đã lưu. Khách sẽ thấy tin sau vài phút.');
+ }catch(x){$('err').textContent=x.message}
+ $('luu').disabled=false;
 };
-
-/* ================= INIT ================= */
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const storage = firebase.storage();
-
-/* ================= BIẾN ================= */
-let posts = [];
-const contentEl = document.getElementById("content");
-const imagesEl = document.getElementById("images");
-const listEl = document.getElementById("list");
-const detailEl = document.getElementById("detail");
-const detailContentEl = document.getElementById("detailContent");
-const searchEl = document.getElementById("search");
-
-/* ================= THÊM BÀI ================= */
-async function addPost() {
-  const content = contentEl.value.trim();
-  const files = imagesEl.files;
-
-  if (!content || files.length === 0) {
-    alert("Vui lòng nhập nội dung và chọn hình ảnh");
-    return;
+async function init(){
+ try{
+  if(location.hash==='#quan-tri'){
+   token=store.get()||prompt('Dán mã truy cập GitHub (token):')?.trim();
+   if(token){
+    try{rows=(await read()).list;store.set(token);assets=true;$('add').hidden=false}
+    catch(x){store.set('');token=null;alert('Mã truy cập không dùng được. Tải lại trang để nhập lại.')}
+   }
   }
-
-  const imageUrls = [];
-
-  for (const file of Array.from(files).slice(0, 5)) {
-    const ref = storage.ref("images/" + Date.now() + "_" + file.name);
-    await ref.put(file);
-    const url = await ref.getDownloadURL();
-    imageUrls.push(url);
-  }
-
-  await db.collection("posts").add({
-    content: content,
-    images: imageUrls,
-    created: Date.now()
-  });
-
-  contentEl.value = "";
-  imagesEl.value = "";
+  if(!assets){const r=await fetch('data.json?'+Date.now());rows=r.ok?await r.json():[]}
+  render();
+ }catch{$('msg').textContent='Chưa tải được tin. Vui lòng tải lại trang.'}
 }
-
-/* ================= LOAD REALTIME ================= */
-db.collection("posts")
-  .orderBy("created", "desc")
-  .onSnapshot(snapshot => {
-    posts = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-    renderList();
-  });
-
-/* ================= RENDER LIST ================= */
-function renderList() {
-  const keyword = searchEl.value.toLowerCase();
-  listEl.innerHTML = "";
-
-  posts
-    .filter(p => p.content.toLowerCase().includes(keyword))
-    .forEach(p => {
-      const div = document.createElement("div");
-      div.className = "card";
-      div.onclick = () => openDetail(p);
-
-      div.innerHTML = `
-        <img src="${p.images[0]}">
-        <div class="card-content">
-          ${p.content.split("\n")[0]}
-        </div>
-      `;
-      listEl.appendChild(div);
-    });
-}
-
-/* ================= CHI TIẾT ================= */
-function openDetail(p) {
-  listEl.classList.add("hidden");
-  detailEl.classList.remove("hidden");
-
-  let html = "";
-
-  p.images.forEach(img => {
-    html += `<img src="${img}">`;
-  });
-
-  // Ẩn hashtag khi hiển thị
-  const cleanContent = p.content
-    .split("\n")
-    .filter(line => !line.trim().startsWith("#"))
-    .join("\n");
-
-  html += `<div class="card-content">${cleanContent}</div>`;
-  detailContentEl.innerHTML = html;
-}
-
-/* ================= QUAY LẠI ================= */
-function back() {
-  detailEl.classList.add("hidden");
-  listEl.classList.remove("hidden");
-}
-</script>
-
-</body>
-</html>
+addEventListener('hashchange',()=>location.reload());
+init();
+</script></body></html>
