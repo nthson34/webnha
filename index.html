@@ -48,7 +48,7 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 <header><div class="w">
 <div class="hd">
   <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v4l6-4v16h-2v-4h-2v4zm14 0V10h4v11z"/></svg>MẶT BẰNG CẦN THƠ</div>
-  <button type="button" id="admBtn" class="adm">🔒 Quản trị</button>
+  <button type="button" id="admBtn" class="adm on">🔓 Quản trị</button>
 </div>
 <h1>Tìm mặt bằng <em>đắc địa</em><br>cho việc kinh doanh của bạn</h1>
 <div>Cửa hàng, quán ăn, văn phòng, kho bãi tại Cần Thơ</div></div></header>
@@ -58,7 +58,7 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 <select id="kv" aria-label="Khu vực"><option value="">Tất cả khu vực</option></select>
 <select id="gia" aria-label="Giá"><option value="">Mọi mức giá</option><option value="0-10">Dưới 10 triệu</option><option value="10-20">10 – 20 triệu</option><option value="20-50">20 – 50 triệu</option><option value="50-1e9">Từ 50 triệu</option></select>
 </div>
-<button id="add" class="p" hidden>+ Đăng tin mới</button>
+<button id="add" class="p">+ Đăng tin mới</button>
 <div class="bar" id="bar"><div class="chips" id="chips"></div><select id="sx" aria-label="Sắp xếp"><option value="">Tin mới nhất</option><option value="gia">Giá thấp đến cao</option><option value="dt">Diện tích lớn nhất</option></select></div>
 <p id="msg" class="mu" role="status">Đang tải tin…</p>
 <div id="list" class="g"></div>
@@ -81,13 +81,13 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 <div class="r"><button type="button" id="huy">Hủy</button><button class="p" id="luu">Lưu tin</button></div>
 </form></dialog>
 <script>
-const $=i=>document.getElementById(i),fm=$('fm'),ADMIN_PASS='2110';
-let rows=[],db,assets,editing=null,pics=[],page=1;
+const $=i=>document.getElementById(i),fm=$('fm');
+let rows=[],db,assets=true,editing=null,pics=[],page=1;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function setAdminUI(on){
  assets=on;
  $('add').hidden=!on;
- $('admBtn').textContent=on?'🔓 Thoát quản trị':'🔒 Quản trị';
+ $('admBtn').textContent=on?'🔓 Quản trị':'🔒 Quản trị';
  $('admBtn').classList.toggle('on',on);
  render();
 }
@@ -157,11 +157,12 @@ $('add').onclick=()=>open_(null);$('huy').onclick=()=>$('dlg').close();
 ['q','kv','gia','sx'].forEach(i=>$(i).oninput=()=>{page=1;render()});
 const REPO=location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]&&!location.pathname.split('/')[1].includes('.')?location.pathname.split('/')[1]:location.hostname);
 const store={get:()=>{try{return localStorage.getItem('gh')}catch{return null}},set:v=>{try{v?localStorage.setItem('gh',v):localStorage.removeItem('gh')}catch{}}};
-const sess={get:()=>{try{return sessionStorage.getItem('adm_ok')==='1'}catch{return false}},set:v=>{try{v?sessionStorage.setItem('adm_ok','1'):sessionStorage.removeItem('adm_ok')}catch{}}};
 let token;
 async function gh(path,opt={},raw){
- const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+ const cleanToken=(token||'').trim();
+ const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+cleanToken,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
  if(r.status===404&&!opt.method)return null;
+ if(r.status===401){store.set('');token=null;throw new Error('GitHub báo lỗi 401 (token sai/hết hạn). Đã xóa token cũ — bấm Lưu tin lại để nhập token mới.')}
  if(!r.ok)throw new Error('GitHub báo lỗi '+r.status);
  return r.json();
 }
@@ -176,7 +177,7 @@ fm.onsubmit=async e=>{
  e.preventDefault();$('luu').disabled=true;$('err').textContent='Đang kiểm tra tin trùng…';
  try{
   if(!token){
-   token=store.get()||prompt('Dán mã truy cập GitHub (token) để lưu tin:')?.trim();
+   token=(store.get()||prompt('Dán mã truy cập GitHub (token) để lưu tin:')||'').trim();
    if(!token)throw new Error('Chưa có mã truy cập GitHub nên chưa lưu được.');
    store.set(token);
   }
@@ -201,43 +202,13 @@ fm.onsubmit=async e=>{
  }catch(x){$('err').textContent=x.message}
  $('luu').disabled=false;
 };
-async function enableAdmin(askPass,openForm){
- if(askPass){
-  const p=prompt('Nhập mật khẩu quản trị:');
-  if(p===null)return false;
-  if(p.trim()!==ADMIN_PASS){alert('Sai mật khẩu quản trị.');return false}
-  sess.set(true);
- }
- if(location.hash!=='#quan-tri')history.replaceState(null,'','#quan-tri');
- setAdminUI(true);
- if(openForm)open_(null);
- token=store.get();
- if(!token)return true;
- try{
-  rows=(await read()).list;
-  render();
- }catch(err){
-  console.warn('Không đọc được repo '+REPO+':',err);
- }
- return true;
-}
-$('admBtn').onclick=async()=>{
- if(assets){
-  sess.set(false);token=null;setAdminUI(false);
-  if(location.hash==='#quan-tri')history.replaceState(null,'',location.pathname+location.search);
-  return;
- }
- await enableAdmin(true,true);
-};
+$('admBtn').onclick=()=>setAdminUI(!assets);
 async function init(){
  try{
+  token=(store.get()||'').trim()||null;
   const r=await fetch('data.json?'+Date.now());rows=r.ok?await r.json():[];
   render();
-  if(location.hash==='#quan-tri'){
-   await enableAdmin(!sess.get(),false);
-  }
  }catch{$('msg').textContent='Chưa tải được tin. Vui lòng tải lại trang.'}
 }
-addEventListener('hashchange',()=>{if(location.hash==='#quan-tri'&&!assets)enableAdmin(!sess.get(),false)});
 init();
 </script></body></html>
