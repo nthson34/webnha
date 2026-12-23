@@ -175,6 +175,11 @@ const norm=t=>String(t||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}
 fm.onsubmit=async e=>{
  e.preventDefault();$('luu').disabled=true;$('err').textContent='Đang kiểm tra tin trùng…';
  try{
+  if(!token){
+   token=store.get()||prompt('Dán mã truy cập GitHub (token) để lưu tin:')?.trim();
+   if(!token)throw new Error('Chưa có mã truy cập GitHub nên chưa lưu được.');
+   store.set(token);
+  }
   const d=Object.fromEntries(new FormData(fm));
   d.gia=+d.gia;d.dt=+d.dt;d.at=editing?.at||Date.now();d.id=editing?.id||'t'+Date.now();
   const others=(await read()).list.filter(r=>r.id!==d.id);
@@ -196,26 +201,25 @@ fm.onsubmit=async e=>{
  }catch(x){$('err').textContent=x.message}
  $('luu').disabled=false;
 };
-async function enableAdmin(askPass){
+async function enableAdmin(askPass,openForm){
  if(askPass){
   const p=prompt('Nhập mật khẩu quản trị:');
   if(p===null)return false;
   if(p.trim()!==ADMIN_PASS){alert('Sai mật khẩu quản trị.');return false}
   sess.set(true);
  }
- token=store.get()||prompt('Dán mã truy cập GitHub (token):')?.trim();
- if(!token)return false;
+ if(location.hash!=='#quan-tri')history.replaceState(null,'','#quan-tri');
+ setAdminUI(true);
+ if(openForm)open_(null);
+ token=store.get();
+ if(!token)return true;
  try{
   rows=(await read()).list;
-  store.set(token);
-  if(location.hash!=='#quan-tri')history.replaceState(null,'','#quan-tri');
-  setAdminUI(true);
-  return true;
- }catch{
-  store.set('');token=null;sess.set(false);setAdminUI(false);
-  alert('Mã truy cập không dùng được. Vui lòng thử lại.');
-  return false;
+  render();
+ }catch(err){
+  console.warn('Không đọc được repo '+REPO+':',err);
  }
+ return true;
 }
 $('admBtn').onclick=async()=>{
  if(assets){
@@ -223,18 +227,17 @@ $('admBtn').onclick=async()=>{
   if(location.hash==='#quan-tri')history.replaceState(null,'',location.pathname+location.search);
   return;
  }
- await enableAdmin(true);
+ await enableAdmin(true,true);
 };
 async function init(){
  try{
   const r=await fetch('data.json?'+Date.now());rows=r.ok?await r.json():[];
   render();
   if(location.hash==='#quan-tri'){
-   if(sess.get())await enableAdmin(false);
-   else await enableAdmin(true);
+   await enableAdmin(!sess.get(),false);
   }
  }catch{$('msg').textContent='Chưa tải được tin. Vui lòng tải lại trang.'}
 }
-addEventListener('hashchange',()=>{if(location.hash==='#quan-tri'&&!assets)enableAdmin(true)});
+addEventListener('hashchange',()=>{if(location.hash==='#quan-tri'&&!assets)enableAdmin(!sess.get(),false)});
 init();
 </script></body></html>
