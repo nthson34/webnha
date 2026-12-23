@@ -9,12 +9,17 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#0b111b;--card:#141d2b;--fg:#eef2f8;--mu:#9daabd;--ac:#e0a72e;--on:#111;--pr:#ff8066;--ln:#263349}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
 header{background:linear-gradient(135deg,#0a1f38,#16466e);color:#fff;padding:18px 16px 70px}
-.w{max-width:1080px;margin:auto}.logo{display:flex;align-items:center;gap:10px;font-weight:800}.logo svg{width:36px;fill:#e0a72e}
+.w{max-width:1080px;margin:auto}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800}.logo svg{width:36px;fill:#e0a72e;flex:none}
+.adm{width:auto;min-height:38px;padding:6px 14px;border-radius:999px;background:#fff2;color:#fff;border:1px solid #fff5;font-size:.9rem}
+.adm:hover{background:#fff3}.adm.on{background:#e0a72e;color:#111;border-color:#e0a72e}
 h1{font-size:clamp(1.7rem,6vw,2.7rem);line-height:1.2;margin:26px 0 6px}h1 em{color:#e0a72e;font-style:normal}
 main{max-width:1080px;margin:auto;padding:0 16px 32px}
 input,select,textarea,button,.btn{font:inherit;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--fg)}
 button,.btn{cursor:pointer;font-weight:600;text-align:center;text-decoration:none;display:block}
 .p{background:var(--ac);color:var(--on);border-color:var(--ac)}
+#add{margin-bottom:12px}
 .f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:-44px 0 16px;background:var(--card);padding:14px;border-radius:16px;box-shadow:0 12px 32px #0003}
 .g{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 article{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 4px 18px #0f1b2d1a;transition:transform .2s}article:hover{transform:translateY(-4px)}
@@ -40,7 +45,11 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 .pg{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:20px}.pg button{width:auto}
 [hidden]{display:none!important}
 </style></head><body>
-<header><div class="w"><div class="logo"><svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v4l6-4v16h-2v-4h-2v4zm14 0V10h4v11z"/></svg>MẶT BẰNG CẦN THƠ</div>
+<header><div class="w">
+<div class="hd">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 21V9l6-4v4l6-4v16h-2v-4h-2v4zm14 0V10h4v11z"/></svg>MẶT BẰNG CẦN THƠ</div>
+  <button type="button" id="admBtn" class="adm">🔒 Quản trị</button>
+</div>
 <h1>Tìm mặt bằng <em>đắc địa</em><br>cho việc kinh doanh của bạn</h1>
 <div>Cửa hàng, quán ăn, văn phòng, kho bãi tại Cần Thơ</div></div></header>
 <main>
@@ -72,9 +81,16 @@ h2,p,.mu,.price{overflow-wrap:anywhere}
 <div class="r"><button type="button" id="huy">Hủy</button><button class="p" id="luu">Lưu tin</button></div>
 </form></dialog>
 <script>
-const $=i=>document.getElementById(i),fm=$('fm');
+const $=i=>document.getElementById(i),fm=$('fm'),ADMIN_PASS='2110';
 let rows=[],db,assets,editing=null,pics=[],page=1;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function setAdminUI(on){
+ assets=on;
+ $('add').hidden=!on;
+ $('admBtn').textContent=on?'🔓 Thoát quản trị':'🔒 Quản trị';
+ $('admBtn').classList.toggle('on',on);
+ render();
+}
 function render(){
  const old=$('kv').value;$('kv').replaceChildren(new Option('Tất cả khu vực',''),...[...new Set(rows.map(r=>r.kv))].sort().map(k=>new Option(k,k)));$('kv').value=old;
  const q=$('q').value.toLowerCase(),kv=$('kv').value,[a,b]=($('gia').value||'0-1e12').split('-').map(Number);
@@ -141,6 +157,7 @@ $('add').onclick=()=>open_(null);$('huy').onclick=()=>$('dlg').close();
 ['q','kv','gia','sx'].forEach(i=>$(i).oninput=()=>{page=1;render()});
 const REPO=location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]&&!location.pathname.split('/')[1].includes('.')?location.pathname.split('/')[1]:location.hostname);
 const store={get:()=>{try{return localStorage.getItem('gh')}catch{return null}},set:v=>{try{v?localStorage.setItem('gh',v):localStorage.removeItem('gh')}catch{}}};
+const sess={get:()=>{try{return sessionStorage.getItem('adm_ok')==='1'}catch{return false}},set:v=>{try{v?sessionStorage.setItem('adm_ok','1'):sessionStorage.removeItem('adm_ok')}catch{}}};
 let token;
 async function gh(path,opt={},raw){
  const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
@@ -179,19 +196,45 @@ fm.onsubmit=async e=>{
  }catch(x){$('err').textContent=x.message}
  $('luu').disabled=false;
 };
+async function enableAdmin(askPass){
+ if(askPass){
+  const p=prompt('Nhập mật khẩu quản trị:');
+  if(p===null)return false;
+  if(p.trim()!==ADMIN_PASS){alert('Sai mật khẩu quản trị.');return false}
+  sess.set(true);
+ }
+ token=store.get()||prompt('Dán mã truy cập GitHub (token):')?.trim();
+ if(!token)return false;
+ try{
+  rows=(await read()).list;
+  store.set(token);
+  if(location.hash!=='#quan-tri')history.replaceState(null,'','#quan-tri');
+  setAdminUI(true);
+  return true;
+ }catch{
+  store.set('');token=null;sess.set(false);setAdminUI(false);
+  alert('Mã truy cập không dùng được. Vui lòng thử lại.');
+  return false;
+ }
+}
+$('admBtn').onclick=async()=>{
+ if(assets){
+  sess.set(false);token=null;setAdminUI(false);
+  if(location.hash==='#quan-tri')history.replaceState(null,'',location.pathname+location.search);
+  return;
+ }
+ await enableAdmin(true);
+};
 async function init(){
  try{
-  if(location.hash==='#quan-tri'){
-   token=store.get()||prompt('Dán mã truy cập GitHub (token):')?.trim();
-   if(token){
-    try{rows=(await read()).list;store.set(token);assets=true;$('add').hidden=false}
-    catch(x){store.set('');token=null;alert('Mã truy cập không dùng được. Tải lại trang để nhập lại.')}
-   }
-  }
-  if(!assets){const r=await fetch('data.json?'+Date.now());rows=r.ok?await r.json():[]}
+  const r=await fetch('data.json?'+Date.now());rows=r.ok?await r.json():[];
   render();
+  if(location.hash==='#quan-tri'){
+   if(sess.get())await enableAdmin(false);
+   else await enableAdmin(true);
+  }
  }catch{$('msg').textContent='Chưa tải được tin. Vui lòng tải lại trang.'}
 }
-addEventListener('hashchange',()=>location.reload());
+addEventListener('hashchange',()=>{if(location.hash==='#quan-tri'&&!assets)enableAdmin(true)});
 init();
 </script></body></html>
